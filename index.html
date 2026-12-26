@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LOOM that! · 0.9</title>
+<title>LOOM that! · 1.0</title>
 <style>
 *{box-sizing:border-box}
 :root{--paper:#faf8f2;--ink:#232321;--green:#00564f;--copper:#ad5e30;--line:#d9d2c6;--quiet:#756e64}
@@ -227,7 +227,7 @@ body{background:white}
 <button class="link" onclick="openDialog('roots')">Intellectual genealogies ↗</button>
 <span>Play || Game(s) || Religion(s)</span>
 <span id="saved"></span>
-<span>Open Weave · v.0.9</span>
+<span>Open Weave · <button class="link" style="padding:4px 0" aria-haspopup="dialog" aria-label="v.1.0 development history" onclick="openDialog('development')">v.1.0</button></span>
 </footer>
 <div id="report"></div>
 </main>
@@ -256,9 +256,26 @@ body{background:white}
 <button class="solid" onclick="closeD(this)">Onwards...</button>
 </dialog>
 
-<dialog id="roots">
+<dialog id="development" aria-labelledby="development-title">
+<div class="flex" style="flex-wrap:nowrap"><h2 id="development-title">A little (developmental) history</h2><button aria-label="Close" onclick="closeD(this)">✕</button></div>
+<h3>Imagining</h3>
+<div class="muted">Summer 2025</div>
+<p>Early experiments with playing JustKnecht’s Loom of Form and Meaning through conversational exchanges with ChatGPT.</p>
+<h3>Tinkering</h3>
+<div class="muted">December 26, 2026 · v.0.1–0.9</div>
+<p>A series of prototypes exploring the possibilities of multiple Players, shifting anchors, overlapping placements, competing interpretations, and the visualization of relationships as a developing weave.</p>
+<h3>Unfurling</h3>
+<div class="muted">December 26, 2026 · v.1.0</div>
+<p>An invitation to play, initially developed for the Spring 2027 iteration of <i>Play || Game(s) || Religion(s)</i> at DePauw University.</p>
+<p><i>What might this thing yet become?</i></p>
+</dialog>
+
+<dialog id="roots" aria-label="Intellectual genealogies">
 <div class="flex"><h2>Intellectual genealogies</h2><button onclick="closeD(this)">✕</button></div>
-<p>LOOM <i>that!</i> is an invitation to explore the possibilities (and consequences) of bringing things into relationship with one another.</p>
+<h3>A little about the making(s) of this thing</h3>
+<p><a href="https://www.depauw.edu/academics/majors-and-minors/about-religious-studies/faculty-and-staff/#:~:text=Glessner%2C%20Justin" target="_blank" rel="noopener">Justin Glessner</a> (Professner) here, scholar of religion(s), lifelong gamer, and inveterate tinkerer. <i>LOOM that!</i> grew out of my teaching at DePauw University, particularly in a course entitled <i>Play || Game(s) || Religion(s)</i>, my fascination with Hermann Hesse’s <i>The Glass Bead Game</i>, and my encounters with JustKnecht’s <i>The Loom of Form and Meaning</i>.</p>
+<p>Conceived and developed in conversation with ChatGPT, this little experiment in comparative inquiry is very much a work (play?) in progress.</p>
+<p>What follows are some of the intellectual genealogies of this thing...an invitation, too, to explore the possibilities (and consequences) of bringing things into relationship with one another.</p>
 <h3>The one and the many</h3>
 <p>ἐκ πάντων ἓν καὶ ἐξ ἑνὸς πάντα</p>
 <p>From all things, one, and from one, all things.</p><p class="muted">Heraclitus · DK 22 B10, closing phrase · literal rendering for this Loom</p>
@@ -872,7 +889,7 @@ try{
 let data=JSON.parse(await file.text());
 if(!valid(data)||data.partial)throw Error();
 if(home)return;data.mode='a';delete data.maps.s;before();S=data;selected=S.beads[0]?.id||null;$('files').close();$('threads').value='anchor';changed('Saved game opened.');
-}catch{$('fileMessage').textContent='That file could not be opened as a LOOM that! v0.2 through v0.9 game.'}
+}catch{$('fileMessage').textContent='That file could not be opened as a LOOM that! v0.2 through v1.0 game.'}
 e.target.value='';
 };
 function printGame(){
