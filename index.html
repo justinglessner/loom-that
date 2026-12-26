@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOOM that! · 0.9</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#faf8f2;--ink:#232321;--green:#00564f;--copper:#ad5e30;--line:#d9d2c6;--quiet:#756e64}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px Jost,"Century Gothic","Avenir Next",Futura,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:transparent;padding:5px 7px;cursor:pointer}
+button:hover,a:hover{color:var(--copper)}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--copper);outline-offset:3px}
+button:disabled{opacity:.35;cursor:default}
+a{color:var(--green);text-underline-offset:3px}
+main{max-width:1480px;margin:auto;padding:12px 3vw}
+.flex,header,footer,.bar,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding-bottom:10px;border-bottom:1px solid #b7afa0}
+h1{font-size:clamp(38px,4.3vw,59px);line-height:1;margin:0;letter-spacing:-2px;font-weight:750}
+h1 i{color:var(--green);font-weight:400}
+h2{font-size:24px;font-weight:550;margin:8px 0;line-height:1.2}
+h3{font-size:17px;font-weight:550;color:var(--green);margin:18px 0 5px}
+p{line-height:1.5;margin:7px 0}
+.small{font-size:11px;letter-spacing:2.1px;font-weight:650;text-transform:uppercase;color:var(--green)}
+.muted{color:var(--quiet);font-size:13px}
+.bar{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.segment{display:flex;border:1px solid #b6b7ac;border-radius:4px;overflow:hidden}
+.segment button{padding:7px 13px}
+.active,.solid{background:var(--green)!important;color:white!important}
+.solid{border-radius:3px;padding:8px 14px}
+select{background:transparent;border:0;border-bottom:1px solid #b8b3a8;padding:5px;max-width:100%}
+.toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);gap:3vw}
+.left{min-width:0}
+.anchorbar{justify-content:flex-start;margin:13px 0 4px;gap:10px}
+#anchor{font-size:17px;max-width:75%}
+#playing{position:relative;width:min(100%,calc(64vh + 105px));margin:0 auto;isolation:isolate;padding:65px 7px 3px 97px}
+#board{aspect-ratio:1;position:relative}
+#grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);border-top:1px solid #aaa292;border-left:1px solid #aaa292}
+.cell{padding:0;position:relative;border-right:1px solid #aaa292;border-bottom:1px solid #aaa292;border-radius:0}
+.cell:hover,.cell.over{background:#cde4da99!important}
+.cell label{position:absolute;top:4px;left:6px;color:#665e54;font-size:12px;pointer-events:none}
+.water{position:absolute;inset:0;width:100%;height:100%;opacity:.19;pointer-events:none}
+#wire{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}
+.axis{position:absolute;display:flex;pointer-events:none;font-size:14px}
+.axis span{flex:1;display:grid;place-items:center}
+.horizontal{top:-27px;width:100%}
+.vertical{top:0;right:100%;height:100%;width:74px;flex-direction:column}
+.form{position:absolute;top:-52px;width:100%;text-align:center;letter-spacing:4px}
+.meaning{position:absolute;left:-83px;top:50%;transform:translate(-50%,-50%) rotate(-90deg);white-space:nowrap}
+#peg{position:absolute;z-index:5;left:43px;top:30px;transform:translate(-50%,-50%);width:43px;height:43px;border-radius:50%;border:3px double #87602f;background:radial-gradient(ellipse at 30% 20%,#fff3bf,#d5ad6a 48%,#8e642e 94%);box-shadow:0 3px 4px #5c3d162e,inset 0 0 0 4px #f8df9d99;color:#4d3515;font-weight:700;font-size:13px}
+#peg:after{content:"";position:absolute;inset:-6px;border:1px solid #ad8851;border-radius:50%;pointer-events:none}
+.bead{position:absolute;z-index:4;width:var(--size);height:calc(var(--size)*1.08);border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(ellipse at 35% 22%,#ffffff77,transparent 32%),radial-gradient(ellipse at 45% 39%,var(--jewel),#0008 90%),var(--jewel);color:white!important;font-size:clamp(9px,1vw,14px);font-weight:650;text-shadow:0 1px 2px #0005;box-shadow:inset 2px 3px 4px #ffffff69,inset -3px -4px 6px #0004,0 3px 5px #482c183b;touch-action:none;user-select:none;cursor:grab;padding:0}
+.bead:before{content:"";position:absolute;width:28%;height:13%;border-radius:50%;background:#ffffffac;top:12%;left:22%;transform:rotate(-23deg)}
+.bead.chosen{outline:2px solid var(--copper);outline-offset:3px;z-index:6}
+.bead.drag{z-index:15;cursor:grabbing;pointer-events:none}
+.bead:hover{filter:brightness(1.15)}
+.footboard{margin:12px 0 7px;font-size:12px;color:var(--quiet)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:middle;background:var(--color);box-shadow:inset 2px 2px 3px #fff7,inset -2px -1px 3px #0003}
+#tray{border-top:1px solid var(--line);margin-top:10px;padding:10px 0}
+#waiting{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+#waiting button{font-size:12px;border:1px solid var(--line);border-radius:4px}
+#waiting .chosen{background:#efe1cc;border-color:var(--copper)}
+#status{color:var(--green);font-size:13px;min-height:20px}
+aside{min-width:0;padding-top:16px}
+#detail{border-bottom:1px solid var(--line);padding-bottom:12px}
+#badge{border:1px solid #a0b7ae;color:var(--green);border-radius:3px;padding:4px 10px;font-size:14px;font-weight:600}
+#relationship{color:var(--green);font-weight:550;margin:10px 0}
+textarea,input[type=text]{border:1px solid #c6bfb3;background:#fff3;border-radius:3px;padding:10px;width:100%;resize:vertical}
+textarea{line-height:1.45;min-height:78px;margin:6px 0}
+.actions{justify-content:flex-start;gap:5px;font-size:13px}
+.link{text-decoration:underline;text-underline-offset:3px;color:var(--green)}
+.danger{color:#973d2e}
+#list{margin-top:6px;max-height:36vh;overflow:auto}
+.entry{display:grid;grid-template-columns:30px 1fr auto;align-items:center;text-align:left;width:100%;padding:6px 4px;border-bottom:1px solid #e4ded3;font-size:14px;gap:5px}
+.entry:hover,.entry.chosen{background:#eee8da}
+.entry.chosen{border-left:3px solid var(--copper)}
+.entry b{font-size:13px}
+.entry em{color:var(--green);font-style:normal;font-size:12px}
+footer{border-top:1px solid var(--line);margin-top:16px;padding:10px 0;font-size:12px;color:var(--quiet)}
+dialog{background:var(--paper);color:var(--ink);border:1px solid #ccc2b1;max-width:min(650px,93vw);width:100%;max-height:85vh;border-radius:6px;padding:24px;box-shadow:0 18px 60px #0002}
+dialog::backdrop{background:#142d2b66}
+dialog p{font-size:15px}
+dialog .flex:first-child{border-bottom:1px solid var(--line);margin-bottom:15px}
+dialog input,dialog textarea{margin:8px 0}
+dialog .solid{margin-top:12px}
+.record{padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.record small{color:var(--quiet)}
+#saved{font-size:11px;color:var(--quiet)}
+#legend button{padding:2px 5px;font-size:12px}
+#legend .on{border-bottom:1px solid var(--green)}
+#report{display:none}
+@media(max-width:820px){
+main{padding:12px 15px}
+.layout{grid-template-columns:1fr;gap:0}
+#playing{width:min(100%,650px)}
+aside{padding-top:12px}
+#list{max-height:none}
+.toolbar{gap:4px}
+}
+@media(max-width:490px){
+#playing{padding-left:73px;padding-right:4px}
+.vertical{width:57px;font-size:11px}
+.horizontal{font-size:11px}
+.meaning{left:-64px;font-size:9px}
+#peg{left:31px;width:35px;height:35px}
+.cell label{font-size:9px;top:2px;left:3px}
+.anchorbar{gap:4px}
+#anchor{font-size:14px}
+header{gap:4px}
+.bar,.toolbar{font-size:13px}
+}
+@media print{
+body{background:white}
+.toolbar,.bar,.actions,#tray,#status,footer,aside,dialog,header button,.anchorbar button{display:none!important}
+.layout{display:block}
+#playing{width:570px}
+#report{display:block}
+.record{break-inside:avoid}
+*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+#keepBtn:disabled{opacity:.65;cursor:default}
+#compareDialog{width:min(820px,94vw);max-width:94vw}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px;align-items:start}
+.pair>div{min-width:0;overflow-wrap:anywhere}
+.pair textarea,#whyPair,#frameSources{min-height:64px;height:78px;display:block;margin:4px 0 10px}
+.pair h3{margin:0 0 12px}
+#frameSummary:not(:empty){white-space:pre-line;border-left:2px solid #b26a3d;padding:0 10px;margin:10px 0;overflow-wrap:anywhere}
+.record p,#review,#refSource{white-space:pre-wrap;overflow-wrap:anywhere}
+#refSide{background:#eeeae055;padding:10px;border-radius:5px}
+#refSide p{font-size:15px;margin:5px 0 16px}
+@media(max-width:580px){.pair{grid-template-columns:1fr}}
+[hidden]{display:none!important}
+#start{padding:24px 0}#start h2{font-size:clamp(24px,2.4vw,36px);max-width:19ch;margin:15px 0}
+#start p{margin:16px 0;max-width:46ch}#demoNotice{background:#eee9dc;padding:12px 16px;border-left:3px solid var(--copper);margin:10px 0}#demoNotice small{display:block;margin-top:5px}
+@media(max-width:820px){.layout:has(#start:not([hidden])) aside{order:-1}}
+#playerList .entry{min-width:0;overflow-wrap:anywhere} textarea:read-only{background:transparent;border-color:#dedacf} </style>
+</head>
+<body>
+<main>
+<header>
+<h1>LOOM <i>that!</i></h1>
+<div class="toolbar">
+<button onclick="openDialog('help')">How to play ⓘ</button>
+<button onclick="openDialog('ways')">Ways to play</button><button onclick="players()">Players</button>
+<button onclick="openDialog('files')">Save / Open</button>
+</div>
+</header>
+<div class="bar">
+<button id="demoBtn" class="link" onclick="toggleDemo()">Explore the Quilt demo</button>
+<div class="toolbar">
+<label>Threads
+<select id="threads" onchange="draw()">
+<option value="anchor">Anchor</option>
+<option value="seq">Chronology</option>
+<option value="both">Both</option>
+<option value="none">None</option>
+</select></label>
+<button id="density" onclick="density=!density;render()">✓ Density</button>
+<button id="undo" title="Undo the last saved change in this tab" onclick="undo()">↶ Undo</button>
+<button onclick="openDialog('reset')">Reset</button>
+</div>
+</div>
+<div id="demoNotice" hidden><b>Quilt demo</b> · 17 beads, one possible reading. Compare the folded Quilt (14) with the Quilt being mended (15). What counts as care? <small>Adapted from a human and AI play session. Read only. Select a bead, open Frame or explore Other readings. Your own weave is waiting when you return.</small></div>
+<div class="layout">
+<section class="left">
+<div class="flex anchorbar">
+<label class="small" id="anchorLabel" for="anchor">Anchor</label>
+<select id="anchor" onchange="chooseAnchor(+this.value)"></select>
+<button id="anchorFrame" class="link" onclick="frame()">Frame</button>
+</div>
+<div id="playing">
+<button id="peg" title="Inspect the reference point"></button>
+<div id="board">
+<div class="small form">FORM</div>
+<div class="axis horizontal"><span>Same</span><span>Similar</span><span>Different</span></div>
+<div class="axis vertical"><span>Same</span><span>Similar</span><span>Different</span></div>
+<div class="small meaning">MEANING / USE</div>
+<svg class="water" id="water" viewBox="0 0 600 600" aria-hidden="true"></svg>
+<div id="grid"></div>
+<div id="beads"></div>
+</div>
+<svg id="wire" aria-hidden="true"></svg>
+</div>
+<div class="flex footboard"><div id="legend"></div><span id="count"></span></div>
+<div id="status" aria-live="polite"></div>
+<div id="tray" hidden>
+<div class="small">Awaiting placement</div>
+<div id="waiting"></div>
+</div>
+<div class="actions">
+<button id="addBtn" class="link" onclick="openDialog('new')">＋ Introduce a bead</button>
+<button class="link" onclick="historyView()">Move history</button>
+</div>
+</section>
+<aside>
+<div id="start"><div class="small">Your first move</div>
+<h2>What would you put into play?</h2>
+<p>Choose a thing, a gesture, a sound ... anything you can describe. This first bead becomes your anchor.</p>
+<button class="solid" onclick="openDialog('new')">＋ Introduce your anchor</button>
+<p>Then add a second bead. Compare its <b>form</b> and <b>meaning or use</b> with the anchor. Choose the square where you think they meet.</p>
+<p class="muted">Try a lullaby and a baby quilt. Could a song wrap someone in warmth?</p>
+<button class="link" onclick="toggleDemo()">Explore a completed weave ↗</button></div>
+<div id="detail">
+<div class="flex"><span class="small" id="number"></span><span id="badge"></span></div>
+<div class="flex"><h2 id="title" style="overflow-wrap:anywhere"></h2><span><button class="link" id="compareBtn" onclick="compareFrame()">Frame</button> &nbsp; <button class="link" id="renameBtn" onclick="editName()">Edit bead</button></span></div>
+<div class="muted" id="credit"></div>
+<div class="muted" id="reference"></div>
+<p id="relationship"></p><div id="frameSummary" class="muted"></div>
+<div class="flex"><label class="small" for="reason">Why here?</label><span class="muted" id="author"></span></div>
+<textarea id="reason" rows="3" placeholder="What do you see here?"></textarea>
+<div class="actions">
+<button class="solid" id="keepBtn" onclick="keep()">Keep interpretation</button>
+<button id="make" class="link" onclick="chooseAnchor(selected)">Make anchor</button>
+<button id="lift" class="link" onclick="move(selected,null)">Lift</button>
+<button id="delete" class="danger" onclick="askDelete()">Delete</button>
+</div>
+<p class="muted" id="draftHint"></p>
+<button class="link" id="versions" onclick="readings()">Other readings</button>
+</div>
+<div class="flex" style="margin-top:14px"><span class="small">The thread</span><span class="small" id="total"></span></div>
+<div id="list"></div>
+</aside>
+</div>
+<footer>
+<button class="link" onclick="openDialog('roots')">Intellectual genealogies ↗</button>
+<span>Play || Game(s) || Religion(s)</span>
+<span id="saved"></span>
+<span>Open Weave · v.0.9</span>
+</footer>
+<div id="report"></div>
+</main>
+
+<dialog id="help">
+<div class="flex"><h2>Welcome, Player!</h2><button onclick="closeD(this)">✕</button></div>
+<p>Begin with anything...an idea, an object, a gesture, a memory.</p>
+<p>Bring another thing into relationship with it. Consider their forms, their meanings, their uses. Where might their relationship belong?</p>
+<h3>Play with the Loom</h3>
+<p>Select a bead, then a square. Or drag a bead across the playing surface. Occupied squares remain available.</p>
+<p>Choose <b>Introduce your anchor</b>, then <b>Introduce a bead</b>. Compare each bead with the same brass anchor. Read form across the top and meaning or use down the side. Several beads can share a square.</p>
+<h3>What makes a comparison worth keeping?</h3>
+<p>The frame opens when you place a bead. Most first placements can stay unwritten. For A1 and C3, give a reason before keeping the placement.</p>
+<p><b>A1 · Same / Same</b> Which features and uses count as the same? What distinction are you setting aside?</p>
+<p><b>C3 · Different / Different</b> What question makes these two worth comparing? What comes into view through their differences?</p>
+<p>When you move between cells, explain what changed. Your previous reading stays in Other readings. Cancel or press Escape to abandon a proposed placement. Lifting leaves the bead available.</p>
+<h3>Follow the threads</h3>
+<p>Solid copper connects each placed bead to the anchor. Chronology joins consecutive beads in order of introduction. Unplaced beads leave gaps. With Both selected, the dashed line shows chronology. None hides the threads.</p>
+<p>Change anchors to begin a new reading. Switch back to recover an earlier composition.</p>
+<h3>Play with others</h3>
+<p>Choose Players to introduce yourself using a nickname. Your work stays in this browser unless you share or export it. On a shared device, download your work, reset and reload to clear Undo before leaving. Select your name before taking a turn. This is a shared-device game. Each placement and interpretation is attributed to the active player.</p>
+<p>Try moving somebody else's bead. Preserve a competing interpretation. Question the categories themselves.</p>
+<h3>Pause</h3>
+<p>What do you see now that you couldn't see before?</p>
+<p class="muted">Browser storage can be temporary or unavailable. Export a game file to preserve your work independently of this preview.</p>
+<button class="solid" onclick="closeD(this)">Onwards...</button>
+</dialog>
+
+<dialog id="roots">
+<div class="flex"><h2>Intellectual genealogies</h2><button onclick="closeD(this)">✕</button></div>
+<p>LOOM <i>that!</i> is an invitation to explore the possibilities (and consequences) of bringing things into relationship with one another.</p>
+<h3>The one and the many</h3>
+<p>ἐκ πάντων ἓν καὶ ἐξ ἑνὸς πάντα</p>
+<p>From all things, one, and from one, all things.</p><p class="muted">Heraclitus · DK 22 B10, closing phrase · literal rendering for this Loom</p>
+<p><i>From all things, the same (use) ... from the same thing, all (uses).</i></p><p class="muted">A playful adaptation from PGR</p>
+<p>Heraclitus's interplay of unity and multiplicity animates the possibility that different things might perform the same work, and the same thing might perform remarkably different work.</p>
+<h3>Imagining the Game</h3>
+<p><a target="_blank" rel="noopener" href="https://drive.google.com/file/d/1asKXD4XSQ0uv9ItpRBnE8sX41eG7AUcs/view">Hermann Hesse, <i>The Glass Bead Game</i></a></p>
+<p>What would it mean to compose with the materials of human knowledge? And what might such a beautiful intellectual activity accomplish?</p>
+<h3>The Loom of Form and Meaning</h3>
+<p><a target="_blank" rel="noopener" href="https://justknecht.medium.com/the-loom-of-form-and-meaning-the-story-so-far-c94254eebc2b">JustKnecht, The Story So Far</a></p>
+<p>The nine coordinates and the paired axes of this instrument derive from JustKnecht's Loom. Recasting and recontextualization offer two particularly productive ways of exploring the space.</p>
+<p><a target="_blank" rel="noopener" href="https://justknecht.medium.com/the-loom-of-games-33c43466004f">The Loom of Games</a> · <a target="_blank" rel="noopener" href="https://justknecht.medium.com/the-real-glass-bead-game-056d1a6f26fb">The Real Glass Bead Game</a> · <a target="_blank" rel="noopener" href="https://sites.google.com/site/abimepublications/home">Abime Publications</a></p>
+<h3>Juxtaposition | Difference | Reflection</h3>
+<p><a target="_blank" rel="noopener" href="https://drive.google.com/file/d/15h67gxHxtbJv7ugFVHLR-EeC4KdG808s/view">Jonathan Z. Smith, Playful Acts of Imagination</a></p>
+<p>Academic argument asks us to imagine possibilities and assume responsibility for our interpretive decisions.</p>
+<p><a target="_blank" rel="noopener" href="https://drive.google.com/file/d/1xNEZtLPJuWboxJXGro5iAZjES5IDwxRw/view">Sam Gill, No Place to Stand</a></p>
+<p>Juxtaposition establishes a comparative encounter. Difference sustains it. Reflection asks what is at stake in our acts of comparison.</p>
+<p><a target="_blank" rel="noopener" href="https://drive.google.com/file/d/18HF2Mj29ri65TFdOYl6wNBGhoIoHOVFK/view">Mary Dunn, Playing with Religion</a></p>
+<p>An invitation to consider the borders between epistemological worlds.</p>
+<h3>Playing within (and with) frames</h3>
+<p>Brian Sutton-Smith, <a target="_blank" rel="noopener" href="https://drive.google.com/file/d/1lC12TxjT4NAIVQd4-9W6QxbF6xYbl7BR/view">Rhetorics of the Imaginary</a></p>
+<p>What interests are served by our accounts of play? What happens when the rules and frames of an activity themselves become available for play?</p>
+<h3>Generating possibilities</h3>
+<p><a target="_blank" rel="noopener" href="https://www.strangeloopcanon.com/p/how-to-play-the-glass-bead-game">Rohit Krishnan, How to Play the Glass Bead Game</a></p>
+<p>Deliberate metaphorical encounters across disciplines generate hypotheses and reveal the limits of analogy.</p>
+<p><a target="_blank" rel="noopener" href="https://drive.google.com/file/d/1UDlj0fnOoiiHJguOuYBW2W8_FFVtGlyr/view">Gwen Gordon and Sean Esbjörn-Hargens, Integral Play</a></p>
+<p>Playfulness, improvisation, bisociation and the possibility of transforming both the player and the playground.</p>
+<h3>Playing together</h3>
+<p><a target="_blank" rel="noopener" href="https://docs.google.com/document/d/1MSNiwlABbltQWA0KHH3MoIuGOOqqrX78gJPKyG95j5I/edit">The Glass Bead Game, A Co-Creative Sensemaking Game</a></p>
+<p>Listening, attending to the preceding contribution, and sustaining a collaborative sequence of encounters.</p>
+<p><a target="_blank" rel="noopener" href="https://justknecht.medium.com/i-taught-chatgpt-to-play-rattlesnake-0284db90d004">JustKnecht, I Taught ChatGPT to Play Rattlesnake</a></p>
+<p>A related experiment in finding new connections within agreed constraints.</p>
+<hr>
+<p class="muted">LOOM that! adapts JustKnecht's comparative framework for Play || Game(s) || Religion(s). The interface, play variations and classroom applications are exploratory.</p>
+</dialog>
+
+<dialog id="playerDialog">
+<div class="flex"><h2>Who's playing?</h2><button onclick="closeD(this)">✕</button></div>
+<p class="muted">Rename a player or select a name to take a turn on this device.</p>
+<div id="playerList"></div>
+<form id="playerForm">
+<h3>Introduce a player</h3>
+<input id="playerName" type="text" maxlength="40" placeholder="Name or pseudonym" required>
+<label>Choose a color <input id="playerColor" type="color" value="#a54443"></label>
+<br><button class="solid">Join the game</button>
+</form>
+</dialog>
+
+<dialog id="files">
+<div class="flex"><h2>Save / Open</h2><button onclick="closeD(this)">✕</button></div>
+<p>Download a copy with all anchors, interpretations, player names and history. Return from the demo before opening a saved game. Older games open in anchored play only.</p>
+<button class="solid" onclick="downloadGame()">Download game (.json)</button>
+<button class="link" onclick="document.getElementById('loadFile').click()">Open saved game</button>
+<input type="file" id="loadFile" accept=".json,application/json" hidden>
+<p id="fileMessage" class="muted"></p>
+<h3>Share a reading</h3>
+<p>Print the current board and its interpretations, or choose Save as PDF in the print dialog.</p>
+<button class="solid" onclick="printGame()">Print / PDF</button>
+<p class="muted">The browser keeps a local working copy when storage is available. A downloaded game is your independent backup. No game data is sent to a server.</p>
+</dialog>
+
+<dialog id="new">
+<div class="flex"><h2>Introduce a bead</h2><button onclick="closeD(this)">✕</button></div>
+<form id="newForm">
+<input type="text" id="newName" maxlength="120" required placeholder="Anything that catches your imagination...">
+<button class="solid">Bring into play</button>
+</form>
+</dialog>
+<dialog id="compareDialog" aria-labelledby="pairHeading">
+<div class="flex"><h2 id="pairHeading">Consider the comparison</h2><button aria-label="Cancel" onclick="closeD(this)">✕</button></div>
+<p id="pairRelation" class="muted"></p>
+<div class="pair"><div id="refSide">
+<span class="small" id="refLabel"></span><h3 id="refName"></h3>
+<span class="small">Form</span><p id="refForm"></p>
+<span class="small">Meaning / Use</span><p id="refUse"></p>
+<span class="small">Sources / Traces</span><p id="refSource"></p>
+</div><div>
+<span class="small" id="pairCredit"></span><h3 id="pairName"></h3>
+<label class="small" for="pairForm">Form</label><textarea id="pairForm" placeholder="Which details matter here?"></textarea>
+<label class="small" for="pairUse">Meaning / Use</label><textarea id="pairUse" placeholder="What work does it do, and for whom?"></textarea>
+<label class="small" for="pairSources">Sources / Traces</label><textarea id="pairSources" placeholder="A URL, page, photograph, memory or lead…"></textarea>
+</div></div>
+<div id="pastWhy" class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere"></div><label class="small" id="whyTitle" for="whyPair">Why here?</label><p id="cue" style="color:var(--green)"></p><textarea id="whyPair" placeholder="What do you notice in bringing these together?"></textarea>
+<p class="muted" id="ruleNote"></p><p role="alert" id="warning" style="color:#943b24"></p>
+<button class="solid" id="saveReading" onclick="savePair()">Keep reading</button> <button class="link" onclick="closeD(this)">Cancel</button>
+</dialog>
+<dialog id="frameDialog">
+<div class="flex"><h2>Consider the frame</h2><button onclick="closeD(this)">✕</button></div>
+<p id="frameTitle"></p>
+<label class="small">Form</label><textarea id="frameForm"></textarea>
+<label class="small">Meaning / Use</label><textarea id="frameUse"></textarea>
+<label class="small" for="frameSources">Sources / Traces</label><textarea id="frameSources"></textarea><p class="muted" id="provisional"></p><p class="muted">Consider whose understanding of form and meaning you are employing.</p>
+<button class="solid" onclick="keepFrame()">Keep this frame</button>
+</dialog>
+<dialog id="archive"><div class="flex"><h2 id="archiveTitle"></h2><button onclick="closeD(this)">✕</button></div><div id="records"></div></dialog>
+<dialog id="confirmDelete">
+<h2>Remove this bead?</h2>
+<p id="deleteText"></p>
+<p class="muted">Its placements will be removed across readings. Previous move history remains. Undo is available.</p>
+<button class="solid" onclick="removeBead()">Delete bead</button>
+<button onclick="closeD(this)">Cancel</button>
+</dialog>
+<dialog id="reset">
+<h2>Begin again?</h2>
+<p id="resetNote"></p>
+<button class="solid" onclick="restart()" id="restartBtn">Start fresh</button>
+<button onclick="closeD(this)">Cancel</button>
+</dialog>
+<dialog id="editDialog"><form id="editForm">
+<h2>Edit bead</h2><label>Name <input id="newLabel" type="text" required maxlength="240" style="width:100%"></label>
+<p>Changes the name in every weave. Its number, placements and earlier readings stay intact.</p>
+<button class="solid">Save name</button> <button type="button" onclick="closeD(this)">Cancel</button></form></dialog>
+<dialog id="ways">
+<div class="flex"><h2>Ways to play</h2><button aria-label="Close" onclick="closeD(this)">✕</button></div>
+<h3>Pass the Loom</h3><p>Choose Players and give yourselves names. One person introduces an anchor. The next adds a bead and places it. Pass the device, select your name, and take a turn. What did your partner notice that you missed?</p>
+<h3>Try a second reading</h3><p>Pick a placement you disagree with. Ask your partner to explain it, then move the bead and say what changed. Open Other readings to compare your arguments.</p>
+<h3>Play solo</h3><p>Choose three things within reach. Make one your anchor and place the other two. Now change anchors. Which comparison surprised you?</p>
+</dialog>
+<dialog id="renamePlayer"><form id="playerEdit"><div class="flex"><h2>Rename player</h2><button type="button" aria-label="Close" onclick="closeD(this)">✕</button></div>
+<label for="alias">Name or pseudonym</label><input id="alias" type="text" maxlength="40" required>
+<p>This name follows your beads, readings and earlier moves.</p><p role="alert" id="nameError"></p><button class="solid">Save name</button></form></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const openDialog=id=>$(id).showModal();
+const closeD=el=>{let d=el.closest('dialog');if(d.id==='compareDialog')cancelTrial();d.close()};
+const coords=['A1','A2','A3','B1','B2','B3','C1','C2','C3'];
+const terms=['Same','Similar','Different'];
+const order=id=>S.beads.findIndex(b=>b.id===id)+1;
+const boardKey=()=>{let h=17;for(let ch of JSON.stringify(S.beads.map(b=>[b.id,b.name])))h=(Math.imul(31,h)+ch.charCodeAt(0))>>>0;return 'w'+h.toString(36)};
+const num=i=>String(order(i)).padStart(2,'0');
+const safeColor=c=>/^#[a-f0-9]{6}$/i.test(c)?c:'#176e68';
+const storageKey='loom-that-student-v09';
+let density=true,undoStack=[],selected=null,drag=null;
+function blank(){return {version:2,mode:'a',anchor:null,active:0,next:1,players:[{name:'Player 1',color:'#794795'},{name:'Player 2',color:'#08766c'}],beads:[],maps:{},log:[]}}
+function sample(){return {"version":2,"mode":"a","anchor":9,"active":0,"next":18,"players":[{"name":"Player 1","color":"#794795"},{"name":"Player 2","color":"#08766c"}],"beads":[{"id":1,"name":"DePauw’s First Bowlder (1877)","by":0},{"id":2,"name":"Gravestone","by":1},{"id":3,"name":"Memorial tattoo","by":0},{"id":4,"name":"Birthdate tattoo","by":1},{"id":5,"name":"Family Bible inscription","by":0},{"id":6,"name":"Book of Life","by":1},{"id":7,"name":"Schindler’s List (the historical register)","by":0},{"id":8,"name":"Vietnam Veterans Memorial","by":1},{"id":9,"name":"AIDS Memorial Quilt","by":0},{"id":10,"name":"Baby quilt","by":1},{"id":11,"name":"Lullaby","by":0},{"id":12,"name":"Deathbed lullaby","by":1},{"id":13,"name":"Reading aloud the names of those lost to AIDS","by":1},{"id":14,"name":"The AIDS Memorial Quilt in storage","by":0},{"id":15,"name":"Mending the AIDS Memorial Quilt","by":1},{"id":16,"name":"A baby quilt sewn into the AIDS Memorial Quilt (imagined)","by":1},{"id":17,"name":"The UK AIDS Memorial Quilt","by":1}],"maps":{"a9":{"form":"A composite textile assembled from individually made panels.","use":"Collective remembrance, public visibility, grief and testimony.","items":{"1":{"c":"B3","why":"A stone and a textile can both sustain collective memory. What changes when a group anticipates its own absence and chooses how it will be remembered?","by":0,"placed":0,"old":[],"form":"An inscribed stone on a college campus.","use":"Commemorating a class and its presence on campus."},"2":{"form":"A relatively permanent inscription in stone, ordinarily fixed to a particular geographical location.","use":"Commemoration, identification and the localization of grief.","sources":"","c":"B3","why":"Stone and textile differently materialize remembrance. Both furnish occasions for encountering the dead, though the gravestone ordinarily asks the living to come to it, whereas the Quilt can travel to encounter the living.","by":1,"placed":1,"old":[]},"3":{"form":"An inscription carried upon the living body.","use":"Personal commemoration, continuing attachment and potentially public testimony.","sources":"","c":"B3","why":"The living become the material support of remembrance. Whereas the Quilt must be deliberately transported and unfurled, the tattoo accompanies its bearer through everyday life. Who determines when either memorial becomes available for public encounter?","by":1,"placed":1,"old":[]},"4":{"form":"A date inscribed on a living body.","use":"Marking the arrival of a family member.","c":"C3","why":"How do we make kinship visible? A tattoo marks an arrival on one body. The Quilt makes loss publicly visible across many panels. If we focused on remembrance instead, would we still choose C3?","by":0,"placed":0,"old":[]},"5":{"form":"A bound assemblage of pages accumulating individually contributed inscriptions across generations.","use":"The preservation and transmission of familial memory, genealogy and belonging.","sources":"","c":"B2","why":"Both are composite archives assembled through distributed acts of inscription. The Bible gathers a family across generations. Might the Quilt also constitute a family through the very act of gathering its dead together?","by":1,"placed":1,"old":[]},"6":{"c":"B2","why":"Both gather names into a larger whole. Who has the authority to enter a name in each register? What changes when those who grieve can make the entry themselves?","by":0,"placed":0,"old":[],"form":"A celestial register imagined as a book of names.","use":"Recording who belongs among those granted eternal life."},"7":{"form":"A documentary assemblage of individually identifiable names gathered into a collective register.","use":"Bureaucratic intervention in the conditions of survival.","sources":"","c":"C2","why":"Both gather individual names into a collective composition. The list, however, intervenes prospectively in the distribution of life and death, whereas the Quilt retrospectively contests the disappearance of lives already lost. What political work can the act of naming accomplish?","by":1,"placed":1,"old":[]},"8":{"form":"A large-scale public memorial composed of multiple panels bearing individually identifiable names.","use":"Collective remembrance, public visibility, grief and testimony.","sources":"","c":"A2","why":"Both memorials negotiate the tension between the overwhelming magnitude of collective loss and the irreducible particularity of individual lives. Their different materials and arrangements nevertheless invite intimate bodily encounters with particular names.","by":1,"placed":1,"old":[]},"10":{"form":"A small quilt sized to wrap an infant.","use":"Warmth, comfort and protection.","c":"C2","why":"Both are quilts. What changes with scale and setting when a textile that might warm one body becomes a medium of public testimony?","by":0,"placed":0,"old":[]},"11":{"form":"An ephemeral, embodied arrangement of breath, melody, rhythm and voice.","use":"Soothing a child, cultivating security and facilitating sleep.","sources":"","c":"C3","why":"What forms can care take when its recipient cannot reciprocate in conventional ways? The lullaby attends to a living child approaching sleep. The Quilt attends to the dead through public remembrance. Their differences invite us to consider whether care requires an available, responsive recipient.","by":1,"placed":1,"old":[]},"12":{"form":"A fleeting vocal performance offered at the bedside of a dying person.","use":"Accompaniment, consolation, anticipatory grief and the maintenance of relationship through approaching absence.","sources":"","c":"B3","why":"Both practices sustain relationships threatened by death. The lullaby accompanies someone toward an anticipated absence. The Quilt gathers the living around an absence already accomplished. When, precisely, does an act of care become an act of remembrance?","by":1,"placed":1,"old":[]},"13":{"c":"A3","why":"Textile becomes breath, inscription becomes utterance. Both memorials depend upon the living to continually bring them into existence through acts of unfurling, displaying, encountering, speaking and listening. The material persistence of the Quilt might otherwise obscure the performative character of its memorializing work.","by":1,"placed":1,"old":[{"c":"A3","why":"The collective work of remembrance persists, though inscription gives way to utterance, textile to breath. Each voice contributes to a composition greater than itself. But whereas the Quilt endures between encounters, the audible memorial must continually be brought back into existence by the living. What happens when we stop speaking their names?","by":1,"placed":1}],"form":"A succession of names voiced by readers.","use":"Public remembrance, collective grief and testimony."},"14":{"c":"C1","why":"The textile remains intact while its immediate work shifts from public testimony to safekeeping. Could storing the Quilt itself be a way of remembering?","by":0,"placed":0,"old":[],"form":"The same textile, folded and stored.","use":"Preserving the panels between displays."},"15":{"c":"B1","why":"The same textile, temporarily withdrawn from public encounter, becomes the object of another kind of care. In repairing a panel, might one also be performing an act of remembrance? And might the apparently mundane labor of preservation itself constitute a memorial practice?","by":1,"placed":1,"old":[],"form":"The same panels in the hands of someone repairing them.","use":"Caring for a memorial to sustain future encounters with it."},"16":{"form":"A small quilt incorporated into a larger memorial textile.","use":"Making a private history of care visible in collective remembrance.","sources":"Hypothetical. Julie Rhoad mentions baby blankets. This account does not identify a particular quilted blanket or panel.\nhttps://www.broadwayworld.com/article/Whoopi-Goldberg-to-Host-QUILT-Benefit-Anthony-Rapp-Nikki-M-James-et-al-to-Perform-20111019-page2","c":"A2","why":"A textile once fashioned to envelop and warm a particular living body becomes part of a collective memorial to absent bodies. Similar form, same commemorative work. And yet, might the political force of its public display depend precisely upon the intimacy of its former use? What happens to the distinction between domestic care and political action when the very same stitches perform both?","by":1,"placed":1,"old":[]},"17":{"form":"A composite textile assembled from individually crafted memorial panels stitched together into larger blocks.","use":"Collective remembrance, public visibility, grief and testimony.","sources":"https://www.aidsquiltuk.org/about/","c":"A1","why":"Two materially distinct quilts, yet formally and functionally equivalent within our established frame of comparison. To accomplish this sameness, however, I have deliberately bracketed differences of geography, scale, individual biography and national political history. What might my comparative interests be obscuring in the very act of making these two quilts the same?","by":1,"placed":1,"old":[]}}}},"log":[]}}
+let S=blank(),home=null;
+function toggleDemo(){
+if(!home){
+home={S,selected,undoStack,threads:$('threads').value,density};
+S=sample();selected=14;undoStack=[];density=true;$('threads').value='anchor';
+}else{
+S=home.S;selected=home.selected;undoStack=home.undoStack;density=home.density;$('threads').value=home.threads;home=null;
+}
+changed(home?'Select a bead to explore its reading.':'Back to your weave.');
+}
+const valid=s=>s&&s.version===2&&Array.isArray(s.beads)&&Array.isArray(s.players)&&s.players.length&&s.maps&&Array.isArray(s.log)&&s.beads.every(b=>Number.isInteger(b.id)&&b.id>0&&typeof b.name==='string'&&s.players[b.by])&&new Set(s.beads.map(b=>b.id)).size===s.beads.length&&s.players.every(p=>typeof p.name==='string'&&typeof p.color==='string')&&Number.isInteger(s.next)&&s.next>Math.max(0,...s.beads.map(b=>b.id))&&['a','s'].includes(s.mode)&&s.players[s.active]&&(!s.beads.length||s.beads.some(b=>b.id===s.anchor))&&Object.values(s.maps).every(m=>m&&m.items&&typeof m.items==='object'&&typeof m.form==='string'&&typeof m.use==='string'&&Object.values(m.items).every(o=>o&&(!o.c||coords.includes(o.c))&&typeof o.why==='string'&&Array.isArray(o.old)&&s.players[o.by]));
+try{let v=JSON.parse(localStorage.getItem(storageKey));if(valid(v)&&v.mode==='a')S=v}catch{}
+const bead=id=>S.beads.find(b=>b.id===id);
+const origin=()=>S.anchor;
+const viewKey=()=>'a'+S.anchor;
+const reading=()=>S.maps[viewKey()]??={items:{},form:'',use:''};
+const item=id=>reading().items[id];
+const person=i=>S.players[i]||{name:'Unknown',color:'#777777'};
+const ref=id=>bead(S.anchor);
+const viewName=()=>bead(S.anchor)?.name||'Empty';
+const msg=s=>$('status').textContent=s;
+function persist(){if(home){$('saved').textContent='Demo · read only';return}
+try{localStorage.setItem(storageKey,JSON.stringify(S));$('saved').textContent='Saved locally ✓'}
+catch{$('saved').textContent='Session only · export to keep'}
+}
+function before(cleanId){
+let snapshot=JSON.parse(JSON.stringify(S));
+if(cleanId && snapshot.maps[viewKey()]?.items[cleanId])snapshot.maps[viewKey()].items[cleanId].draft=null;
+undoStack.push(JSON.stringify({S:snapshot,selected}));
+if(undoStack.length>100)undoStack.shift();
+}
+function log(action,id=null,text=''){
+S.log.push({id,who:person(S.active).name,action,bead:bead(id)?.name||'',view:viewName(),text,time:new Date().toISOString()});
+}
+function changed(s){persist();render();msg(s)}
+function undo(){if(home)return;
+if(!undoStack.length)return;
+let old=JSON.parse(undoStack.pop());S=old.S;selected=old.selected;
+changed('Previous state restored.');
+}
+function chooseAnchor(id){if(home)return;
+if(!bead(id))return;
+let initial=item(id);before();S.anchor=id;S.mode='a';let target=reading();
+if(hasFrame(initial)&&!hasFrame(target)&&!target.framed)Object.assign(target,fields(initial),{provisional:true,frameBy:initial.frameBy});
+selected=S.beads.find(b=>b.id!==id&&!item(b.id)?.c)?.id||S.beads.find(b=>b.id!==id)?.id||id;
+$('threads').value='anchor';log('Changed anchor',id);
+changed('New reference point. Each anchor remembers its own reading.');
+}
+function ensure(id){
+return reading().items[id]??={c:null,why:'',by:S.active,old:[],draft:null};
+}
+function preserve(o){
+if(o.c||o.why||hasFrame(o))o.old.push({...fields(o),frameBy:o.frameBy,provisional:o.provisional,c:o.c,why:o.why,by:o.by,placed:o.placed??o.by,time:new Date().toISOString()});
+}
+let trial=null;
+const previous=o=>o?.c?o:o?.old?.slice().reverse().find(v=>v.c);
+const corner=c=>c==='A1'||c==='C3';
+const question=c=>c==='A1'?'What counts as the same in form and use? Which difference can you set aside here, and why?':c==='C3'?'What question brings these two together? What do their differences help you see?':'';
+const equalReason=(a,b)=>String(a||'').trim().toLowerCase().replace(/\s+/g,' ')===String(b||'').trim().toLowerCase().replace(/\s+/g,' ');
+function cancelTrial(){
+if(!trial)return;
+S=trial.state;selected=trial.selection;trial=null;render();msg('Placement cancelled. Your earlier reading is intact.');
+}
+$('compareDialog').oncancel=cancelTrial;
+function move(id,c){if(home)return;
+if(!bead(id)||id===origin()){msg('Choose a bead other than the brass reference point.');return}
+if(item(id)?.c===c){render();return}
+if(c){
+let old=previous(item(id));
+trial={state:S,selection:selected,old,c,id};
+S=JSON.parse(JSON.stringify(S));selected=id;
+let preview=ensure(id);preview.c=c;preview.placed=S.active;
+render();compareFrame();return
+}
+before();let o=ensure(id);preserve(o);
+let old=o.c;o.c=c;o.placed=S.active;if(old!==null||!o.why)o.by=S.active;
+if(old!==null){o.why='';}
+selected=id;
+log(c?'Placed at '+c:'Lifted',id);
+changed(c?'Bead '+num(id)+' at '+c+'. Earlier readings remain available.':'Bead lifted. Its prior placement is archived.');
+}
+function keep(){if(home)return;
+if(!bead(selected))return;
+let why=$('reason').value.trim();if(!why){msg('Write a little about the relationship first.');return}
+if(item(selected)?.why.trim()===why){detail();return}
+before(selected);let o=ensure(selected);
+if(o.c&&o.placed==null)o.placed=o.by;
+if(o.why&&o.why!==why)preserve(o);
+o.why=why;o.by=S.active;o.draft=null;
+log('Kept interpretation '+(o.c||''),selected,why);
+changed('Interpretation recorded for '+person(S.active).name+'.');
+}
+$('reason').oninput=()=>{if(home)return;
+if(!bead(selected))return;
+let o=ensure(selected);o.draft=$('reason').value===o.why?null:$('reason').value;keepState(o);
+$('draftHint').textContent='Draft retained. Choose Keep interpretation to record it.';
+persist();
+};
+function fields(o){return {form:o?.form||'',use:o?.use||'',sources:o?.sources||''}}
+function hasFrame(o){return Object.values(fields(o)).some(Boolean)}
+function frameText(o){return [o?.form&&'Form · '+o.form,o?.use&&'Meaning / Use · '+o.use,o?.sources&&'Sources / Traces · '+o.sources].filter(Boolean).join('\n')}
+function compareFrame(){
+if(!bead(selected)||selected===origin())return frame();
+let b=bead(selected),p=ref(selected),o=item(selected),q=reading();
+$('pairRelation').textContent=(o?.c||'Unplaced')+' · '+$('relationship').textContent;
+$('refLabel').textContent='Anchor';
+$('refName').textContent=p.name;
+$('refForm').textContent=q?.form||'Open';$('refUse').textContent=q?.use||'Open';$('refSource').textContent=q?.sources||'—';
+$('pairName').textContent=b.name;$('pairCredit').textContent='Bead '+num(selected)+(o?.provisional?' · suggested frame':o?.frameBy!=null?' · framed by '+person(o.frameBy).name:'');
+$('pairForm').value=o?.form||'';$('pairUse').value=o?.use||'';$('pairSources').value=o?.sources||'';
+let last=trial?.old,shift=!!last&&last.c!==o?.c,required=!home&&(shift||corner(o?.c));
+$('pairHeading').textContent=shift?'Reconsider the placement': 'Consider the comparison';
+$('pastWhy').textContent=shift?'Previously at '+last.c+' · '+(last.why||'No written reading'):'';
+$('whyTitle').textContent=(shift?'Why '+last.c+' → '+o.c+'?':'Why here?')+(required?' · Required':'');
+$('cue').textContent=[shift?'What changed in your reading?':'',question(o?.c)].filter(Boolean).join(' ');
+$('warning').textContent='';
+$('ruleNote').textContent=required?'A brief explanation is enough. The other fields are optional.':'You can keep this placement now and write later.';
+$('saveReading').textContent=trial?'Keep placement':'Keep reading';
+$('whyPair').value=shift?(o?.draft||''):$('reason').value;
+openDialog('compareDialog');$('compareDialog').scrollTop=0;
+}
+function savePair(){if(home)return;
+let f={form:$('pairForm').value.trim(),use:$('pairUse').value.trim(),sources:$('pairSources').value.trim()},why=$('whyPair').value.trim(),prior=item(selected);
+let last=trial?.old,shift=!!last&&last.c!==prior?.c;
+if(((corner(prior?.c)||shift)&&!why)||(shift&&equalReason(why,last.why))){
+$('warning').textContent=shift?'Add a fresh reason for changing cells.':'Give a reason for this comparison before keeping it.';$('whyPair').focus();return}
+if(trial){
+let t=trial;trial=null;S=t.state;selected=t.selection;before(t.id);selected=t.id;
+let o=ensure(selected);if(o.c||o.why||hasFrame(o))preserve(o);
+if(JSON.stringify(f)!==JSON.stringify(fields(o)))Object.assign(o,f,{frameBy:S.active,provisional:false});
+if(!why||o.why!==why)o.by=S.active;
+Object.assign(o,{c:t.c,placed:S.active,why,draft:null});
+log((shift?'Moved from '+last.c+' to ':'Placed at ')+t.c,selected,[frameText(o),why].filter(Boolean).join('\n'));
+$('compareDialog').close();changed('Kept at '+t.c+'.');return
+}
+let fc=JSON.stringify(f)!==JSON.stringify(fields(prior))||prior?.provisional,wc=why!==(prior?.why||'');
+$('compareDialog').close();if(!fc&&!wc&&!prior?.draft)return;
+before(selected);let o=ensure(selected);if(fc||wc)preserve(o);
+if(o.c&&o.placed==null)o.placed=o.by;
+if(fc)Object.assign(o,f,{frameBy:S.active,provisional:false});
+if(wc){o.why=why;o.by=S.active}
+o.draft=null;log('Kept comparison '+(o.c||''),selected,[frameText(o),why].filter(Boolean).join('\n'));
+changed('Reading kept for this comparison.');
+}
+function frame(){
+$('frameSources').value=reading().sources||'';
+$('provisional').textContent=reading().provisional?'Starting point from the previous comparison. Revise freely.':'';
+$('frameTitle').textContent=viewName();
+$('frameForm').value=reading().form;$('frameUse').value=reading().use;
+openDialog('frameDialog');
+}
+function keepFrame(){if(home)return;
+before();let m=reading();(m.previous??=[]).push({...fields(m),by:m.frameBy??S.active});m.frameBy=S.active;m.framed=true;m.provisional=false;m.sources=$('frameSources').value.trim();reading().form=$('frameForm').value;reading().use=$('frameUse').value;
+log('Reconsidered frame',origin(),frameText(reading()));
+$('frameDialog').close();changed('Frame revised. Your placements remain available for reconsideration.');
+}
+let editing;
+$('playerEdit').onsubmit=e=>{
+e.preventDefault();if(home)return;
+let name=$('alias').value.trim(),old=person(editing).name;
+if(!name||S.players.some((p,i)=>i!==editing&&p.name.toLowerCase()===name.toLowerCase())){
+$('nameError').textContent=name?'Choose a name nobody else is using.':'Enter a name.';return}
+if(name!==old){before();S.players[editing].name=name;for(let entry of S.log)if(entry.who===old)entry.who=name;changed('Player name updated.')}
+$('renamePlayer').close();players()
+};
+function players(){if(home)return;
+$('playerList').replaceChildren();
+S.players.forEach((p,i)=>{
+let b=document.createElement('button');b.className='entry';
+let dot=document.createElement('span');dot.className='dot';dot.style.setProperty('--color',safeColor(p.color));
+let name=document.createElement('span');name.textContent=p.name;
+let status=document.createElement('em');status.textContent=i===S.active?'Playing':'Take turn';
+b.append(dot,name,status);b.onclick=()=>{activate(i);$('playerDialog').close()};let row=document.createElement('div');row.className='flex';b.style.flex='1';
+let edit=document.createElement('button');edit.className='link';edit.textContent='Rename';edit.setAttribute('aria-label','Rename '+p.name);
+edit.onclick=()=>{editing=i;$('playerDialog').close();$('alias').value=p.name;$('nameError').textContent='';openDialog('renamePlayer');$('alias').select()};
+row.append(b,edit);$('playerList').append(row)
+});openDialog('playerDialog');
+}
+function activate(i){if(home)return;
+S.active=i;persist();render();msg(person(i).name+' is playing.');
+}
+$('playerForm').onsubmit=e=>{
+e.preventDefault();if(home)return;let name=$('playerName').value.trim();if(!name)return;
+if(S.players.some(p=>p.name.toLowerCase()===name.toLowerCase())){alert('That name is in use. Choose another name.');return}
+before();S.players.push({name,color:$('playerColor').value});S.active=S.players.length-1;
+log('Joined the game');$('playerName').value='';$('playerDialog').close();
+changed('Welcome, '+name+'!');
+};
+$('newForm').onsubmit=e=>{
+e.preventDefault();if(home)return;let name=$('newName').value.trim();if(!name)return;
+before();let id=S.next++;S.beads.push({id,name,by:S.active});
+if(S.beads.length===1){S.anchor=id;S.mode='a';$('threads').value='anchor'}
+selected=id;log('Introduced',id);$('newName').value='';$('new').close();
+changed(S.beads.length===1?'Your opening bead is the anchor.':'Choose a coordinate for your new bead.');
+};
+function editName(){if(home)return;
+if(!bead(selected))return;
+$('newLabel').value=bead(selected).name;openDialog('editDialog');$('newLabel').select()
+}
+$('editForm').onsubmit=e=>{
+e.preventDefault();if(home)return;let b=bead(selected),name=$('newLabel').value.trim();
+if(!name||!b)return;
+if(b.name!==name){before();let previous=b.name;b.name=name;log('Renamed',b.id,previous+' → '+name);changed('Name updated across all weaves.')}
+$('editDialog').close()
+};
+function askDelete(){if(home)return;
+if(!bead(selected))return;
+$('deleteText').textContent=bead(selected).name+' will leave the game.'+(selected===origin()?' Another bead will become the reference point.':'');
+openDialog('confirmDelete');
+}
+function removeBead(){if(home)return;
+before();let id=selected;let index=S.beads.findIndex(b=>b.id===id);
+log('Deleted',id);
+S.beads.splice(index,1);delete S.maps['a'+id];
+for(let m of Object.values(S.maps))delete m.items[id];
+if(S.anchor===id)S.anchor=S.beads[0]?.id||null;
+selected=S.beads[0]?.id||null;
+$('confirmDelete').close();changed('Bead removed. The thread has been renumbered.');
+}
+function restart(){if(home)return;
+before();S=home?sample():blank();selected=home?14:null;$('threads').value='anchor';$('reset').close();changed('Ready to play.');
+}
+function select(id){
+selected=id;detail();
+document.querySelectorAll('[data-id]').forEach(el=>el.classList.toggle('chosen',+el.dataset.id===id));
+draw();msg(home?'Explore the frame and other readings.':id===origin()?'The brass peg holds the reference point.':'Bead '+num(id)+' selected. Choose a square or drag it.');
+}
+function keepState(o){
+let same=$('reason').value.trim()===(o?.why||'').trim();
+$('keepBtn').disabled=same||!$('reason').value.trim();
+$('keepBtn').textContent=same&&o?.why?'✓ Kept':o?.why?'Keep revision':'Keep interpretation'
+}
+function detail(){
+let b=bead(selected),o=item(selected),c=o?.c,base=selected===origin();
+$('number').textContent=b?(base?'Reference ':'Bead ')+num(selected):'Begin';
+$('title').textContent=b?.name||'Bring something into play.';
+$('badge').textContent=base&&b?('Anchor'):(c||'Unplaced');
+$('reference').textContent=!b?'':base?'The reference point for this reading.':'In relation to '+(ref(selected)?.name||'the previous offering');
+$('relationship').textContent=!b?'':base?'What makes this your starting point?':c?terms[+c[1]-1]+' form · '+terms[c.charCodeAt(0)-65].toLowerCase()+' meaning/use':'Where might this belong?';
+$('reason').disabled=!b;
+$('reason').value=o?.draft??o?.why??'';
+$('compareBtn').hidden=!b||base;
+$('frameSummary').textContent=b&&!base&&hasFrame(o)?(o.provisional?'Suggested frame\n':'')+frameText({...o,sources:''})+(o.sources?'\nSources / Traces · see Frame':''):'';
+$('renameBtn').hidden=!!home||!b;keepState(o);
+$('credit').textContent=b?'Introduced by '+person(b.by).name+(c?' · Placed by '+person(o.placed??o.by).name:''):'';
+$('author').textContent=o?.why?'Reading by '+person(o.by).name:'Playing as '+person(S.active).name;
+$('make').hidden=!b||base;
+$('lift').hidden=!b||base||!c;
+$('delete').hidden=!b;
+$('versions').hidden=!b;
+$('versions').textContent='Other readings ('+collect().length+')';
+$('draftHint').textContent=home?'Select Frame to see the comparison.':o?.draft!=null?'Draft retained. Keep to record it.':'A placement is an interpretation. Revisit it freely.';
+}
+function collect(){
+let out=[];
+for(let [k,m] of Object.entries(S.maps)){
+if((k==='a'+selected)&&m.previous)for(let v of m.previous)out.push({...v,label:'Earlier frame',why:'',by:v.by});
+let o=m.items[selected];if(!o)continue;
+let display=bead(+k.slice(1))?.name;
+for(let v of o.old)out.push({...v,label:display});
+if(k!==viewKey()&&(o.c||o.why||hasFrame(o)))out.push({...o,label:display});
+}
+return out;
+}
+function record(parent,title,detail,meta){
+let el=document.createElement('div');el.className='record';
+let a=document.createElement('b');a.textContent=title;
+let b=document.createElement('p');b.textContent=detail;
+let c=document.createElement('small');c.textContent=meta;
+el.append(a,b,c);parent.append(el);return el;
+}
+function readings(){
+$('archiveTitle').textContent='Other readings · '+bead(selected).name;
+$('records').replaceChildren();let all=collect();
+if(!all.length)$('records').textContent='No earlier interpretations yet. Move this bead or revise its interpretation to preserve one.';
+all.slice().reverse().forEach(r=>{
+let el=record($('records'),(r.c||'Unplaced')+' · '+person(r.by).name,[frameText(r),r.why].filter(Boolean).join('\n')||'Placement only',r.label||'Earlier reading');
+if(!home&&r.c&&selected!==origin()){
+let b=document.createElement('button');b.className='link';b.textContent='Try this placement here';
+b.onclick=()=>{$('archive').close();move(selected,r.c)};el.append(b);
+}
+});openDialog('archive');
+}
+function historyView(){
+$('archiveTitle').textContent='Move history';$('records').replaceChildren();
+if(!S.log.length)$('records').textContent='New moves will appear here.';
+S.log.slice().reverse().forEach(r=>record($('records'),r.who+' · '+r.action,r.bead+(r.text?' · '+r.text:''),r.view+(r.time?' · '+new Date(r.time).toLocaleString():' · restored from play')));
+openDialog('archive');
+}
+function makeBead(b,size,x,y){
+let el=document.createElement('button');el.className='bead'+(selected===b.id?' chosen':'');
+el.textContent=num(b.id);el.id='b'+b.id;el.dataset.id=b.id;
+el.title=b.name+' · '+person(b.by).name;el.setAttribute('aria-label',el.title);
+el.style.cssText=`left:${x}%;top:${y}%;--size:${size}px;--jewel:${safeColor(person(b.by).color)}`;
+el.onclick=()=>select(b.id);
+if(home){el.style.cursor='pointer';el.style.touchAction='auto';$('beads').append(el);return}
+el.onpointerdown=ev=>{
+if(ev.button!==0)return;
+ev.preventDefault();select(b.id);
+drag={x:ev.clientX,y:ev.clientY,moved:false};
+el.setPointerCapture(ev.pointerId);
+el.onpointermove=e=>{
+if(!drag)return;
+if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)drag.moved=true;
+if(!drag.moved)return;
+let r=$('board').getBoundingClientRect();
+el.classList.add('drag');el.style.left=e.clientX-r.left+'px';el.style.top=e.clientY-r.top+'px';
+document.querySelectorAll('.cell').forEach(c=>c.classList.toggle('over',c.dataset.cell===hit(e)));draw();
+};
+el.onpointerup=e=>{
+if(!drag)return;let moved=drag.moved;drag=null;
+if(moved){let c=hit(e);if(c)move(b.id,c);else render()}
+};
+el.onpointercancel=()=>{drag=null;render()};
+};
+$('beads').append(el);
+}
+function hit(e){
+let r=$('board').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+if(x<0||y<0||x>=r.width||y>=r.height)return null;
+return coords[Math.floor(y/r.height*3)*3+Math.floor(x/r.width*3)];
+}
+function render(){
+if(!bead(selected))selected=S.beads[0]?.id||null;
+let empty=!S.beads.length;
+$('start').hidden=!empty;$('detail').hidden=empty;$('addBtn').hidden=empty;$('anchorFrame').hidden=empty;
+$('demoNotice').hidden=!home;
+for(let id of ['reason','pairForm','pairUse','pairSources','whyPair','frameForm','frameUse','frameSources'])$(id).readOnly=!!home;
+for(let el of document.querySelectorAll('.actions,#renameBtn,#undo,#saveReading,#frameDialog .solid,#ruleNote,#cue,[onclick="players()"],[onclick="openDialog(\'reset\')"],[onclick="openDialog(\'files\')"]'))el.hidden=!!home;
+$('demoBtn').textContent=home?'← Return to my weave':'Explore the Quilt demo';
+$('resetNote').textContent=home?'Restore the original demo? Your own weave will stay as you left it.':'Clear this weave and player names? Download a copy first if you want to keep it.';
+$('restartBtn').textContent=home?'Restore demo':'Start fresh';
+$('threads').disabled=empty;$('loadFile').disabled=!!home;$('loadFile').previousElementSibling.disabled=!!home;
+$('density').textContent=(density?'✓ ':'○ ')+'Density';
+$('undo').disabled=!undoStack.length;
+$('anchorLabel').textContent='Anchor';
+$('anchor').replaceChildren();S.beads.forEach(b=>$('anchor').add(new Option(num(b.id)+' · '+b.name,b.id)));
+$('anchor').value=origin();$('anchor').disabled=!!home||!S.beads.length;
+$('peg').hidden=!S.beads.length;$('peg').textContent=origin()?num(origin()):'';
+$('peg').title=bead(origin())?.name||'';
+$('peg').onclick=()=>select(origin());
+$('grid').replaceChildren();$('beads').replaceChildren();
+let used=0;
+coords.forEach((c,k)=>{
+let items=S.beads.filter(b=>b.id!==origin()&&item(b.id)?.c===c);
+if(items.length)used++;
+let cell=document.createElement('button');cell.className='cell';cell.dataset.cell=c;
+let label=document.createElement('label');label.textContent=c;cell.append(label);
+cell.setAttribute('aria-label',c+' '+terms[k%3]+' form, '+terms[Math.floor(k/3)]+' meaning or use');
+cell.style.background=density&&items.length?'rgba(184,133,64,'+Math.min(.063*items.length,.35)+')':'transparent';
+if(home){cell.disabled=true;cell.style.cursor='default'}cell.onclick=()=>move(selected,c);$('grid').append(cell);
+let cols=Math.ceil(Math.sqrt(items.length)),rows=Math.ceil(items.length/cols);
+let size=Math.min(44,$('board').clientWidth/3/(Math.max(cols,rows)+.45)*.75);
+items.forEach((b,i)=>{
+let row=Math.floor(i/cols),n=Math.min(cols,items.length-row*cols);
+let x=(k%3+(i%cols+1)/(n+1))*100/3;
+let y=(Math.floor(k/3)+.06+.91*(row+1)/(rows+1))*100/3;
+makeBead(b,size,x,y);
+});
+});
+$('count').textContent=used+' / 9 cells occupied';
+$('list').replaceChildren();$('waiting').replaceChildren();
+let awaiting=0;
+S.beads.forEach(b=>{
+let row=document.createElement('button');row.className='entry'+(b.id===selected?' chosen':'');row.dataset.id=b.id;
+let n=document.createElement('b');n.textContent=num(b.id);n.style.color=safeColor(person(b.by).color);
+let title=document.createElement('span');title.textContent=b.name;
+let loc=document.createElement('em');loc.textContent=b.id===origin()?('Anchor'):item(b.id)?.c||'○';
+row.append(n,title,loc);row.onclick=()=>select(b.id);$('list').append(row);
+if(b.id!==origin()&&!item(b.id)?.c){
+awaiting++;let a=document.createElement('button');a.textContent=num(b.id)+' · '+b.name;a.dataset.id=b.id;
+a.classList.toggle('chosen',selected===b.id);a.onclick=()=>select(b.id);$('waiting').append(a);
+}
+});
+$('tray').hidden=!awaiting;
+$('total').textContent=S.beads.length+' beads';
+$('legend').replaceChildren();
+S.players.forEach((p,i)=>{
+let b=document.createElement('button');let dot=document.createElement('i');dot.className='dot';dot.style.setProperty('--color',safeColor(p.color));
+b.append(dot,document.createTextNode(p.name));b.classList.toggle('on',i===S.active);
+b.disabled=!!home;b.onclick=()=>activate(i);$('legend').append(b);
+});
+detail();draw();
+}
+function draw(){
+let svg=$('wire'),rect=$('playing').getBoundingClientRect();
+svg.replaceChildren();
+let mode=$('threads').value;
+if(mode==='none'||!S.beads.length)return;
+let point=id=>{
+let el=id===origin()?$('peg'):$('b'+id);if(!el)return null;
+let a=el.getBoundingClientRect();return{x:a.left-rect.left+a.width/2,y:a.top-rect.top+a.height/2};
+};
+// Coordinates in the watermark's 600-unit drawing. Follow its cubic cords.
+function woven(a,b,i,seq){
+const r=$('board').getBoundingClientRect(),s=r.width/600;
+if(!s)return '';
+const left=r.left-rect.left,top=r.top-rect.top;
+function local(p){return [(p.x-left)/s,(p.y-top)/s]}
+const P=local(a),Q=local(b),offset=seq&&mode==='both'?6:0;
+function row(p){return 100+200*Math.min(2,Math.max(0,Math.floor(p[1]/200)))}
+function cubic(t,a,b,c,d){let u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d}
+function warp(y,x=34,sign=1){
+let n=Math.floor((y+20)/210),t=(y+20)/210-n;
+return x+sign*(n%2?-1:1)*cubic(t,28,36,-36,-28)
+}
+function weft(x,y){
+let seg=x<205?[-20,65,115,205,-5,7,-4,1]:x<414?[205,295,355,414,1,6,-4,3]:[414,473,540,620,3,10,-5,3];
+let l=0,h=1;for(let j=0;j<9;j++){let t=(l+h)/2;if(cubic(t,...seg.slice(0,4))<x)l=t;else h=t}
+return y+cubic(l,...seg.slice(4))+offset
+}
+let pts=[P];
+function run(from,to,fn){let n=Math.max(12,Math.ceil(Math.abs(to-from)/5));for(let j=1;j<=n;j++)pts.push(fn(from+(to-from)*j/n))}
+function across(x,z,y){run(x,z,t=>[t,weft(t,y)])}
+let Y=row(Q),X=row(P);
+if(P[1]<0||Q[1]<0){
+let reverse=Q[1]<0,peg=reverse?Q:P,end=reverse?P:Q;
+Y=row(end);let sign=Y===300?-1:1;
+pts=[peg];run(0,1,t=>[cubic(t,peg[0],peg[0]+45,warp(0,34,sign),warp(0,34,sign)),cubic(t,peg[1],peg[1],-32,0)]);
+run(0,Y-24,y=>[warp(y,34,sign),y]);
+let x=warp(Y-24,34,sign),z=Math.min(end[0]-4,x+24);
+run(0,1,t=>[cubic(t,x,x,z-14,z),cubic(t,Y-24,Y-8,weft(z,Y),weft(z,Y))]);
+across(z,end[0],Y);pts.push(end);if(reverse)pts.reverse()
+}else if(X===Y){
+if(Math.abs(P[0]-Q[0])>18)across(P[0],Q[0],Y);
+pts.push(Q)
+}else{
+let x=[199,401].sort((u,v)=>Math.abs(P[0]-u)+Math.abs(Q[0]-u)-Math.abs(P[0]-v)-Math.abs(Q[0]-v))[0]+(i%2?3:-3);
+let dir=Math.sign(Y-X),u=x+Math.sign(P[0]-x)*16,v=x+Math.sign(Q[0]-x)*16;
+across(P[0],u,X);run(0,1,t=>[cubic(t,u,x,x,x),cubic(t,weft(u,X),weft(u,X),X+dir*6,X+dir*16)]);
+run(X+dir*16,Y-dir*16,y=>[x+1.2*Math.sin(y/14),y]);
+run(0,1,t=>[cubic(t,x,x,x,v),cubic(t,Y-dir*16,Y-dir*4,weft(v,Y),weft(v,Y))]);
+across(v,Q[0],Y);pts.push(Q)
+}
+return 'M'+pts.map(([x,y])=>(left+x*s).toFixed(2)+','+(top+y*s).toFixed(2)).join(' L')
+}
+function line(a,b,seq,focus,i){
+if(!a||!b)return;
+let dx=b.x-a.x,dy=b.y-a.y;
+let bend=seq?(i%2?.14:-.14):(.045+((i%5)-2)*.045);
+let d=`M${a.x},${a.y} Q${(a.x+b.x)/2-dy*bend},${(a.y+b.y)/2+dx*bend} ${b.x},${b.y}`;
+d=woven(a,b,i,seq)||d;
+let path=document.createElementNS('http://www.w3.org/2000/svg','path');
+path.setAttribute('d',d);path.setAttribute('fill','none');
+path.setAttribute('stroke',seq&&mode==='both'?'#6e5741':'#af5a2b');
+path.setAttribute('stroke-width',focus?2.8:1.75);
+path.setAttribute('opacity',focus?1:seq?.8:.55);
+path.setAttribute('stroke-linecap','round');
+if(seq&&mode==='both')path.setAttribute('stroke-dasharray','5 5');
+path.setAttribute('stroke-linejoin','round');
+if(focus){
+let rim=path.cloneNode();rim.setAttribute('stroke','#faf8f2');rim.setAttribute('stroke-width',5);svg.append(rim,path)
+}else svg.prepend(path);
+}
+if(mode==='anchor'||mode==='both'){
+let a=point(origin());
+S.beads.filter(b=>b.id!==origin()).forEach(b=>line(a,point(b.id),false,b.id===selected,b.id));
+}
+if(mode==='seq'||mode==='both'){
+for(let i=1;i<S.beads.length;i++){
+let a=S.beads[i-1].id,b=S.beads[i].id;
+line(point(a),point(b),true,a===selected||b===selected,i);
+}
+}
+}
+function downloadGame(){
+try{
+let u=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));
+let a=document.createElement('a');a.href=u;a.download='LOOM-that-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
+$('fileMessage').textContent='Download requested. Check your browser’s Downloads folder.';
+}catch{$('fileMessage').textContent='Downloads are unavailable in this preview. Open the HTML in a regular browser.'}
+}
+$('loadFile').onchange=async e=>{
+let file=e.target.files[0];if(!file)return;
+try{
+let data=JSON.parse(await file.text());
+if(!valid(data)||data.partial)throw Error();
+if(home)return;data.mode='a';delete data.maps.s;before();S=data;selected=S.beads[0]?.id||null;$('files').close();$('threads').value='anchor';changed('Saved game opened.');
+}catch{$('fileMessage').textContent='That file could not be opened as a LOOM that! v0.2 through v0.9 game.'}
+e.target.value='';
+};
+function printGame(){
+$('files').close();$('report').replaceChildren();
+let h=document.createElement('h2');h.textContent='The thread · '+viewName();$('report').append(h);
+record($('report'),'Frame',frameText(reading()),viewName());
+S.beads.forEach(b=>{
+let o=item(b.id);
+record($('report'),num(b.id)+' · '+b.name+' · '+(b.id===origin()?'Reference':o?.c||'Unplaced'),[frameText(o),o?.draft??o?.why].filter(Boolean).join('\n'),o?person(o.by).name:person(b.by).name);
+});
+window.print();
+}
+function watermark(){
+let seed=91;
+const rand=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+let a='';
+function sketch(d,w=3){
+a+=`<path d="${d}" fill="none" stroke="#604f3e" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+function cord(d){
+sketch(d,10);
+a+=`<path d="${d}" fill="none" stroke="#faf8f2" stroke-width="5" stroke-linecap="round"/>`;
+}
+for(let x of [192,206,394,408]){
+let v=x;
+let d=`M${x},-10`;
+for(let y=20;y<=630;y+=30){v=x+(rand()-.5)*4;d+=` Q${x+(rand()-.5)*6},${y-14} ${v},${y}`}
+sketch(d,2.7);
+}
+for(let x of [34,566]){
+for(let sign of [-1,1]){
+let d=`M ${x+sign*28} -20`;
+for(let i=0;i<3;i++){
+let y=i*210-20;
+d+=` C${x+sign*36} ${y+65},${x-sign*36} ${y+135},${x-sign*28} ${y+210}`;
+sign*=-1;
+}
+cord(d);
+}
+}
+for(let i=0;i<3;i++){
+let y=100+200*i;
+cord(`M -20 ${y-5} C65 ${y+7},115 ${y-4},205 ${y+1} S355 ${y-4},414 ${y+3} S540 ${y-5},620 ${y+3}`);
+for(let j=0;j<3;j++){
+let x=100+j*200;
+let pts=[];
+for(let k=0;k<36;k++){
+let angle=k*Math.PI/18;
+pts.push([x+Math.cos(angle)*(51+rand()*2.4)+Math.sin(angle*2)*2,y+Math.sin(angle)*(77+rand()*2.6)]);
+}
+let d='M'+pts.map(p=>p.join(',')).join(' L')+'Z';
+a+=`<path d="${d}" fill="#faf8f2" stroke="#604f3e" stroke-width="3.5" stroke-linejoin="round"/>`;
+sketch(`M${x-51} ${y-11} Q${x-32} ${y-22} ${x-31} ${y+1} Q${x-32} ${y+19} ${x-50} ${y+12}`,3);
+cord(`M${x-61} ${y} Q${x-47} ${y+1} ${x-34} ${y}`);
+}
+}
+$('water').innerHTML=a;
+}
+$('help').insertAdjacentHTML('beforeend','<h3>Frame a comparison</h3><p>Choose Frame beside Edit bead to see the reference and write about the selected bead. Add form, use and sources whenever they help. Switch anchors to explore a different reading. A new anchor can borrow its starting frame from your placement.</p><h3>Undo</h3><p>Undo steps back through the last 100 saved changes in this tab, including Reset. Reloading clears that history. Selecting beads, taking turns, typing drafts and changing the display do not add steps.</p><p>Edit bead renamesEdit bead renames it everywhere. Numbers follow the thread. Deleting a bead closes the gap. Lifting one keeps its number.</p><p>Woven paths share strands. Select a bead to trace its connection back to its source.</p>');
+watermark();
+$('threads').value='anchor';
+let timer;
+window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(!drag)render()},120)});
+window.addEventListener('beforeprint',draw);
+window.addEventListener('afterprint',draw);
+render();persist();
+msg(S.beads.length?'Choose a bead to continue.':'Introduce your first bead to begin.');
+</script>
+</body>
+</html>
